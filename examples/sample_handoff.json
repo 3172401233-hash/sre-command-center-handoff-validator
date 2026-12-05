@@ -1,0 +1,292 @@
+{
+  "handoff": {
+    "id": "HO-20261206-1025",
+    "from_seat_id": "SEAT-OLD",
+    "to_seat_id": "SEAT-NEW",
+    "at": "2026-12-06T10:25:00+08:00",
+    "phase_id": "PHASE-CONTAINMENT",
+    "reason": "Shift rotation during database compromise containment"
+  },
+  "now": "2026-12-06T10:30:00+08:00",
+  "seats": [
+    {
+      "id": "SEAT-OLD",
+      "name": "Old Command Seat",
+      "holder_id": "OP-ALICE",
+      "status": "active",
+      "role": "incident_commander"
+    },
+    {
+      "id": "SEAT-NEW",
+      "name": "Relief Command Seat",
+      "holder_id": "OP-GRACE",
+      "status": "active",
+      "role": "incident_commander"
+    }
+  ],
+  "operators": [
+    {
+      "id": "OP-ALICE",
+      "name": "Alice Chen",
+      "seat_id": "SEAT-OLD",
+      "roles": ["incident_commander", "observer"],
+      "active": true,
+      "can_approve_irreversible": true
+    },
+    {
+      "id": "OP-BOB",
+      "name": "Bob Tan",
+      "seat_id": "SEAT-OLD",
+      "roles": ["observer", "approver"],
+      "active": true,
+      "can_approve_irreversible": true
+    },
+    {
+      "id": "OP-GRACE",
+      "name": "Grace Lin",
+      "seat_id": "SEAT-NEW",
+      "roles": ["incident_commander"],
+      "active": true
+    },
+    {
+      "id": "OP-DAN",
+      "name": "Dan Wu",
+      "seat_id": "SEAT-OLD",
+      "roles": ["isolation_lead"],
+      "active": true
+    },
+    {
+      "id": "OP-IRA",
+      "name": "Ira Park",
+      "seat_id": "SEAT-NEW",
+      "roles": ["isolation_lead"],
+      "active": true
+    },
+    {
+      "id": "OP-EVE",
+      "name": "Eve Zhou",
+      "seat_id": "SEAT-OLD",
+      "roles": ["evidence_lead"],
+      "active": true
+    },
+    {
+      "id": "OP-EDDIE",
+      "name": "Eddie Moore",
+      "seat_id": "SEAT-NEW",
+      "roles": ["evidence_lead"],
+      "active": true
+    },
+    {
+      "id": "OP-FINN",
+      "name": "Finn Scott",
+      "seat_id": "SEAT-OLD",
+      "roles": ["communications_lead"],
+      "active": true
+    },
+    {
+      "id": "OP-FAY",
+      "name": "Fay Chen",
+      "seat_id": "SEAT-NEW",
+      "roles": ["communications_lead"],
+      "active": true
+    }
+  ],
+  "phases": [
+    {
+      "id": "PHASE-DETECT",
+      "name": "Detection",
+      "order": 1,
+      "active": false,
+      "allow_irreversible": false
+    },
+    {
+      "id": "PHASE-CONTAINMENT",
+      "name": "Containment",
+      "order": 2,
+      "active": true,
+      "allow_irreversible": true,
+      "isolation_required": true
+    }
+  ],
+  "actions": [
+    {
+      "id": "ACT-ISOLATE-DB",
+      "category": "isolation",
+      "title": "Isolate compromised database subnet",
+      "status": "running",
+      "owner_id": "OP-DAN",
+      "seat_id": "SEAT-OLD",
+      "automation_id": "AUTO-ISOLATE-DB",
+      "reversible": true,
+      "critical": true,
+      "requires_approval": true,
+      "approver_ids": ["OP-GRACE"],
+      "started_at": "2026-12-06T10:05:00+08:00",
+      "deadline_at": "2026-12-06T11:00:00+08:00",
+      "metadata": {
+        "scope": ["10.20.0.0/24"],
+        "note": "Isolation rules are partially applied and must remain in force."
+      }
+    },
+    {
+      "id": "ACT-COLLECT-DISK",
+      "category": "evidence",
+      "title": "Collect database host disk image",
+      "status": "running",
+      "owner_id": "OP-EVE",
+      "seat_id": "SEAT-OLD",
+      "reversible": true,
+      "critical": true,
+      "started_at": "2026-12-06T10:08:00+08:00",
+      "metadata": {"case_id": "CASE-42"}
+    },
+    {
+      "id": "ACT-NOTIFY-CUSTOMERS",
+      "category": "communication",
+      "title": "Send customer impact notice",
+      "status": "waiting_approval",
+      "owner_id": "OP-FINN",
+      "seat_id": "SEAT-OLD",
+      "reversible": false,
+      "requires_approval": true,
+      "approver_ids": ["OP-BOB"],
+      "started_at": "2026-12-06T10:20:00+08:00",
+      "metadata": {"channel": "customer-status", "queue_state": "draft"}
+    },
+    {
+      "id": "ACT-LEGACY-FAILOVER",
+      "category": "automation",
+      "title": "Run legacy database failover automation",
+      "status": "running",
+      "owner_id": "OP-ALICE",
+      "seat_id": "SEAT-OLD",
+      "automation_id": "AUTO-FAILOVER-OLD",
+      "reversible": true,
+      "critical": true,
+      "depends_on": ["ACT-ISOLATE-DB"],
+      "started_at": "2026-12-06T10:12:00+08:00",
+      "metadata": {"rollback_required": true, "legacy_control": true}
+    }
+  ],
+  "evidence": [
+    {
+      "id": "EV-DISK-01",
+      "action_id": "ACT-COLLECT-DISK",
+      "collector_id": "OP-EVE",
+      "custodian_id": "OP-EVE",
+      "status": "preserved",
+      "preserved": true,
+      "location": "evidence://CASE-42/disk-01",
+      "chain_of_custody": [
+        {
+          "at": "2026-12-06T10:15:00+08:00",
+          "operator_id": "OP-EVE",
+          "action": "collected",
+          "hash": "sha256:sample-disk-image-hash"
+        }
+      ]
+    }
+  ],
+  "timers": [
+    {
+      "id": "TMR-ISO-DEADLINE",
+      "target_id": "ACT-ISOLATE-DB",
+      "target_type": "action",
+      "action_id": "ACT-ISOLATE-DB",
+      "kind": "deadline",
+      "state": "armed",
+      "expires_at": "2026-12-06T11:00:00+08:00",
+      "owner_id": "OP-DAN"
+    },
+    {
+      "id": "TMR-ISO-AUTO-ROLLBACK",
+      "target_id": "ACT-ISOLATE-DB",
+      "target_type": "action",
+      "action_id": "ACT-ISOLATE-DB",
+      "kind": "auto_rollback",
+      "state": "armed",
+      "expires_at": "2026-12-06T12:00:00+08:00",
+      "owner_id": "OP-DAN"
+    },
+    {
+      "id": "TMR-FAILOVER-WINDOW",
+      "target_id": "AUTO-FAILOVER-OLD",
+      "target_type": "automation",
+      "kind": "approval_window",
+      "state": "armed",
+      "expires_at": "2026-12-06T10:40:00+08:00",
+      "owner_id": "OP-ALICE"
+    }
+  ],
+  "receipts": [
+    {
+      "id": "R-HO-REQUEST",
+      "kind": "handoff_requested",
+      "at": "2026-12-06T10:25:00+08:00",
+      "operator_id": "OP-ALICE",
+      "seat_id": "SEAT-OLD",
+      "target_type": "handoff",
+      "target_id": "HO-20261206-1025",
+      "status": "accepted"
+    },
+    {
+      "id": "R-HO-ACCEPT",
+      "kind": "handoff_accepted",
+      "at": "2026-12-06T10:26:00+08:00",
+      "operator_id": "OP-GRACE",
+      "seat_id": "SEAT-NEW",
+      "target_type": "handoff",
+      "target_id": "HO-20261206-1025",
+      "from_operator_id": "OP-ALICE",
+      "to_operator_id": "OP-GRACE",
+      "status": "accepted"
+    },
+    {
+      "id": "R-HO-COMPLETE",
+      "kind": "handoff_completed",
+      "at": "2026-12-06T10:27:00+08:00",
+      "operator_id": "OP-GRACE",
+      "seat_id": "SEAT-NEW",
+      "target_type": "handoff",
+      "target_id": "HO-20261206-1025",
+      "from_operator_id": "OP-ALICE",
+      "to_operator_id": "OP-GRACE",
+      "status": "verified"
+    },
+    {
+      "id": "R-EV-ACTION-ACK",
+      "kind": "action_acknowledged",
+      "at": "2026-12-06T10:28:00+08:00",
+      "operator_id": "OP-EDDIE",
+      "seat_id": "SEAT-NEW",
+      "target_type": "action",
+      "target_id": "ACT-COLLECT-DISK",
+      "from_operator_id": "OP-EVE",
+      "to_operator_id": "OP-EDDIE",
+      "status": "accepted"
+    },
+    {
+      "id": "R-EV-CUSTODY",
+      "kind": "evidence_custody_transferred",
+      "at": "2026-12-06T10:28:00+08:00",
+      "operator_id": "OP-EDDIE",
+      "seat_id": "SEAT-NEW",
+      "target_type": "evidence",
+      "target_id": "EV-DISK-01",
+      "from_operator_id": "OP-EVE",
+      "to_operator_id": "OP-EDDIE",
+      "status": "verified"
+    },
+    {
+      "id": "R-COMM-OLD-APPROVAL",
+      "kind": "approval_granted",
+      "at": "2026-12-06T10:24:00+08:00",
+      "operator_id": "OP-BOB",
+      "seat_id": "SEAT-OLD",
+      "target_type": "action",
+      "target_id": "ACT-NOTIFY-CUSTOMERS",
+      "status": "accepted",
+      "details": {"decision": "approved", "scope": "customer-notice"}
+    }
+  ]
+}
